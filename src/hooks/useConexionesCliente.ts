@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   activarDolaresCobreCliente,
+  revisarPermisosCobreCliente,
   conectarCobreCliente,
   desconectarCobreCliente,
   desvincularTarjeta,
@@ -44,6 +45,10 @@ export function useConexionCobreCliente(legajo: string) {
     conexion: useQuery({ queryKey: k, queryFn: () => getConexionCobreCliente(legajo) }),
     conectar: useMutation({ mutationFn: conectarCobreCliente, onSuccess: refrescar }),
     dolares: useMutation({ mutationFn: activarDolaresCobreCliente, onSuccess: refrescar }),
+    permisos: useMutation({
+      mutationFn: () => revisarPermisosCobreCliente(legajo),
+      onSuccess: refrescar,
+    }),
     desconectar: useMutation({
       mutationFn: () => desconectarCobreCliente(legajo),
       onSuccess: refrescar,

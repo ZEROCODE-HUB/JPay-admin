@@ -26,10 +26,20 @@ const SERVICIO: Record<string, string> = {
   cuenta_spei: "Cuenta SPEI",
   domiciliacion: "Domiciliación",
   soporte: "Soporte",
+  dolares: "Cuenta en dólares",
+  lotes_spei: "Transferencias por lote",
+  cobros_spei: "Cobros con CLABE única",
 };
 
 /** Servicios que se activan en la pestaña Conexiones de la ficha del cliente. */
-const SE_ACTIVA_EN_CONEXIONES = ["cobros_tarjeta", "cuenta_spei"];
+const SE_ACTIVA_EN_CONEXIONES = [
+  "cobros_tarjeta",
+  "cuenta_spei",
+  // Las habilita Cobre en la cuenta del cliente; después, «Revisar ahora» en Conexiones.
+  "dolares",
+  "lotes_spei",
+  "cobros_spei",
+];
 
 const FILTROS: { k: EstadoSolicitud | "todas"; l: string }[] = [
   { k: "nueva", l: "Nuevas" },

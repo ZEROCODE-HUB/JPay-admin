@@ -111,7 +111,16 @@ export type ConexionCobreCliente = {
   dolares?: { global: string | null; usa: string | null };
   /** Solo al conectar: pasos que no se pudieron completar. */
   faltantes?: string[];
+  /** Funciones habilitadas por Cobre en su cuenta (sin la clave = sin revisar). */
+  permisos?: Partial<Record<PermisoCobre, boolean>>;
+  permisos_revisados_at?: string | null;
 };
+
+export type PermisoCobre = "verificacion" | "dolares" | "lotes" | "r2p" | "subclientes";
+
+/** Revisa con Cobre qué funciones tiene habilitadas la cuenta del cliente. */
+export const revisarPermisosCobreCliente = (legajo: string) =>
+  invocar<ConexionCobreCliente>("cobre-instancias", { accion: "revisar_permisos", legajo });
 
 export const getConexionCobreCliente = (legajo: string) =>
   invocar<ConexionCobreCliente>("cobre-instancias", { accion: "conexion_cliente", legajo });

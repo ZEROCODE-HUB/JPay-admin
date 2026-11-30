@@ -2,6 +2,7 @@ import { useState } from "react";
 import { toast } from "sonner";
 import { Badge, BtnOutline, BtnPrimary, Input, Label } from "@/components/portal-shell";
 import { useConexionCobreCliente } from "@/hooks/useConexionesCliente";
+import type { PermisoCobre } from "@/lib/api/conexiones-cliente";
 import { formatDateTime } from "@/shared/format";
 import { ConfirmDialog } from "@/shared/ui/confirm-dialog";
 import { InfoTip } from "@/shared/ui/info-tip";
@@ -10,6 +11,23 @@ import { brand } from "@/brand/brand";
 
 const avisar = (e: unknown) => toast.error((e as Error).message);
 
+/** Funciones que Cobre habilita por cuenta; sin ellas responde G005. */
+const PERMISOS: { k: PermisoCobre; l: string; ayuda: string }[] = [
+  { k: "lotes", l: "Transferencias por lote", ayuda: "Envíos SPEI masivos desde un archivo" },
+  { k: "r2p", l: "Cobros con CLABE única (R2P)", ayuda: "CLABE de un solo uso por monto" },
+  {
+    k: "verificacion",
+    l: "Verificación de titular",
+    ayuda: "Confirmar el dueño de cada CLABE destino",
+  },
+  { k: "dolares", l: "Dólares", ayuda: "Balances Global y USA, cruce MXN/USD, Fedwire y SWIFT" },
+  {
+    k: "subclientes",
+    l: "Subclientes",
+    ayuda: "Dar de alta a otros comercios (no hace falta en una cuenta propia)",
+  },
+];
+
 /**
  * Cuenta Cobre propia del cliente, conectada en un paso por el administrador: con su User ID y su
  * clave de API de Cobre se valida la cuenta, se guardan las claves cifradas (Vault), se vincula su
@@ -17,7 +35,7 @@ const avisar = (e: unknown) => toast.error((e as Error).message);
  * movimientos. El cliente no carga claves en su portal: pide la activación y se hace aquí.
  */
 export function ConexionCobreSection({ legajo }: { legajo: string }) {
-  const { conexion, conectar, desconectar, dolares } = useConexionCobreCliente(legajo);
+  const { conexion, conectar, desconectar, dolares, permisos } = useConexionCobreCliente(legajo);
   const [usdAbierto, setUsdAbierto] = useState(false);
   const [accGlobal, setAccGlobal] = useState("");
   const [accUsa, setAccUsa] = useState("");
@@ -110,6 +128,56 @@ export function ConexionCobreSection({ legajo }: { legajo: string }) {
                 <dd>{c.avisos ? "Activos" : "Pendientes"}</dd>
               </div>
             </dl>
+          )}
+
+          {c.conectada && (
+            <div className="rounded-md border border-border p-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <p className="font-medium">
+                    Funciones habilitadas por Cobre{" "}
+                    <InfoTip>
+                      Lo que Cobre le habilitó a esta cuenta. Lo que no esté habilitado el cliente
+                      lo ve en su portal con el botón «Solicitar activación». Se revisa al conectar,
+                      una vez al día y cada vez que Cobre rechaza algo por no estar habilitado.
+                      Cuando Cobre active algo nuevo, toca «Revisar ahora».
+                    </InfoTip>
+                  </p>
+                  <p className="text-xs text-muted-foreground">
+                    {c.permisos_revisados_at
+                      ? `Revisado ${formatDateTime(c.permisos_revisados_at)}`
+                      : "Sin revisar"}
+                  </p>
+                </div>
+                <BtnOutline
+                  disabled={permisos.isPending}
+                  onClick={() =>
+                    permisos.mutate(undefined, {
+                      onSuccess: () => toast.success("Permisos revisados"),
+                      onError: avisar,
+                    })
+                  }
+                >
+                  {permisos.isPending ? "Revisando…" : "Revisar ahora"}
+                </BtnOutline>
+              </div>
+              <ul className="mt-3 grid gap-2 sm:grid-cols-2">
+                {PERMISOS.map((p) => {
+                  const v = c.permisos?.[p.k];
+                  return (
+                    <li key={p.k} className="flex items-start justify-between gap-2">
+                      <span>
+                        {p.l}
+                        <span className="block text-xs text-muted-foreground">{p.ayuda}</span>
+                      </span>
+                      <Badge tone={v === true ? "success" : v === false ? "danger" : "neutral"}>
+                        {v === true ? "Habilitado" : v === false ? "No habilitado" : "Sin revisar"}
+                      </Badge>
+                    </li>
+                  );
+                })}
+              </ul>
+            </div>
           )}
 
           {c.conectada && (
