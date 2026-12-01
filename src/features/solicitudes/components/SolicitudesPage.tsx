@@ -12,6 +12,7 @@ import {
 } from "@/lib/api/solicitudes";
 import { formatDateTime } from "@/shared/format";
 import { brand } from "@/brand/brand";
+import { WhatsappSoporteCard } from "./WhatsappSoporteCard";
 
 const KEY = ["solicitudes-contacto"] as const;
 
@@ -68,6 +69,7 @@ export function SolicitudesPage() {
         title="Solicitudes de contacto"
         description={`Clientes que pidieron desde su portal que un ejecutivo de ${brand.name} les active un servicio (cobros con tarjeta, cuenta SPEI, domiciliación) o los ayude. Cada solicitud también se avisa por correo.`}
       />
+      <WhatsappSoporteCard />
       <div className="mb-4 flex flex-wrap gap-2">
         {FILTROS.map((f) => (
           <button
