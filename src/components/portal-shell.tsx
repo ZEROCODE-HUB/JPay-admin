@@ -14,6 +14,8 @@ import { useDemoMode } from "@/contexts/demo-mode";
 import { EtiquetaConInfo } from "@/shared/ui/info-tip";
 import type { Modulo } from "@/shared/pais";
 import { supabase } from "@/lib/supabase";
+import { useAuth } from "@/lib/auth";
+import { inicialesDe } from "@/lib/acceso-backoffice";
 import { Cargando } from "@/shared/ui/estado-carga";
 
 /** `modulo`: el ítem solo aparece si el país lo tiene (ver `filtrarPorModulo`). */
@@ -52,6 +54,8 @@ export function PortalShell({
   const [collapsed, setCollapsed] = useState(false);
   const { setRole } = useDemoMode();
   const navigate = useNavigate();
+  const { admin, user } = useAuth();
+  const nombreSesion = admin?.nombre || user?.email || "Sesión";
 
   const leaves = useMemo(() => flattenLeaves(nav), [nav]);
   const mainNav = leaves.slice(0, 4);
@@ -83,10 +87,10 @@ export function PortalShell({
         <div className="flex items-center gap-3">
           <div className="hidden sm:flex flex-col items-end leading-tight">
             <span className="text-xs text-black-400">Sesión</span>
-            <span className="text-sm font-semibold text-black-700">Admin</span>
+            <span className="text-sm font-semibold text-black-700">{nombreSesion}</span>
           </div>
           <div className="w-9 h-9 rounded-full flex items-center justify-center text-sm font-semibold bg-primary-50 text-primary-ink">
-            AD
+            {inicialesDe(nombreSesion)}
           </div>
           <button
             onClick={onLogout}

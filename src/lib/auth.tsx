@@ -1,4 +1,12 @@
-import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
 import type { Session, User } from "@supabase/supabase-js";
 import { supabase, isSupabaseConfigured } from "@/lib/supabase";
 import { getAdminUser } from "@/lib/api/admin-users";
@@ -10,6 +18,10 @@ type AuthContextValue = {
   user: User | null;
   /** Fila de admin_users del backoffice para el usuario autenticado (si existe). */
   admin: AdminUser | null;
+  /** No se pudo leer la fila de admin_users (red, sesión vencida…): no es «sin acceso». */
+  adminError: boolean;
+  /** Vuelve a leer la fila de admin_users de la sesión actual. */
+  reintentarAdmin: () => void;
   signOut: () => Promise<void>;
 };
 
@@ -18,32 +30,40 @@ const AuthContext = createContext<AuthContextValue | null>(null);
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<Session | null>(null);
   const [admin, setAdmin] = useState<AdminUser | null>(null);
+  const [adminError, setAdminError] = useState(false);
   const [loading, setLoading] = useState(isSupabaseConfigured);
+  const activo = useRef(true);
+
+  const load = useCallback(async (s: Session | null) => {
+    setSession(s);
+    if (!s?.user) {
+      setAdmin(null);
+      setAdminError(false);
+      setLoading(false);
+      return;
+    }
+    const userId = s.user.id;
+    try {
+      const a = await getAdminUser(userId);
+      if (!activo.current) return;
+      setAdmin(a);
+      setAdminError(false);
+    } catch {
+      if (!activo.current) return;
+      // Un fallo pasajero (p. ej. al renovar el token) no le quita el acceso a quien ya lo tenía.
+      setAdmin((prev) => (prev?.id === userId ? prev : null));
+      setAdminError(true);
+    } finally {
+      if (activo.current) setLoading(false);
+    }
+  }, []);
 
   useEffect(() => {
     if (!supabase) {
       setLoading(false);
       return;
     }
-    let active = true;
-
-    const load = async (s: Session | null) => {
-      setSession(s);
-      if (!s?.user) {
-        setAdmin(null);
-        setLoading(false);
-        return;
-      }
-      try {
-        const a = await getAdminUser(s.user.id);
-        if (active) setAdmin(a);
-      } catch {
-        if (active) setAdmin(null);
-      } finally {
-        if (active) setLoading(false);
-      }
-    };
-
+    activo.current = true;
     supabase.auth.getSession().then(({ data }) => load(data.session));
 
     const { data: sub } = supabase.auth.onAuthStateChange((_event, s) => {
@@ -51,19 +71,35 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     });
 
     return () => {
-      active = false;
+      activo.current = false;
       sub.subscription.unsubscribe();
     };
-  }, []);
+  }, [load]);
+
+  const reintentarAdmin = useCallback(() => {
+    setLoading(true);
+    void load(session);
+  }, [load, session]);
 
   const signOut = async () => {
     if (supabase) await supabase.auth.signOut();
     setSession(null);
     setAdmin(null);
+    setAdminError(false);
   };
 
   return (
-    <AuthContext.Provider value={{ loading, session, user: session?.user ?? null, admin, signOut }}>
+    <AuthContext.Provider
+      value={{
+        loading,
+        session,
+        user: session?.user ?? null,
+        admin,
+        adminError,
+        reintentarAdmin,
+        signOut,
+      }}
+    >
       {children}
     </AuthContext.Provider>
   );

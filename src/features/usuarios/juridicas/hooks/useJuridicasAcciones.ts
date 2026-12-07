@@ -45,7 +45,7 @@ export function useJuridicasAcciones() {
         onClick: () =>
           setConfirmAction({
             title: "Activar persona moral",
-            message: `¿Activar a ${row.razonSocial}? Requiere CLABE y comisión.`,
+            message: `¿Activar a ${row.razonSocial}? Requiere tener su comisión cargada (Usuarios › Carga de comisiones). La cuenta SPEI se activa después, en su ficha › Conexiones.`,
             confirmLabel: "Activar",
             variant: "default",
             onConfirm: () => ejecutar(row.legajo, "activar"),

@@ -160,6 +160,9 @@ function esTransicionValida(
   return TRANSICIONES.find((t) => t.from === from && t.to === to);
 }
 
+export const MOTIVO_ACTIVAR_SIN_COMISION =
+  "No se puede activar: primero carga su comisión en Usuarios › Carga de comisiones (Nueva comisión, estado Habilitado) y vuelve a tocar Activar.";
+
 export function puedeTransicionar(
   fromRaw: string,
   toRaw: string,
@@ -198,11 +201,7 @@ export function puedeTransicionar(
     };
 
   if (t.requiere && !t.requiere(ctx)) {
-    if (to === "activado") {
-      const faltantes: string[] = [];
-      if (!ctx.hasComision) faltantes.push("comisión");
-      return { ok: false, motivo: `No se puede activar: faltan ${faltantes.join(" y ")}.` };
-    }
+    if (to === "activado") return { ok: false, motivo: MOTIVO_ACTIVAR_SIN_COMISION };
     return { ok: false, motivo: "No se cumplen los requisitos para esta transición." };
   }
 

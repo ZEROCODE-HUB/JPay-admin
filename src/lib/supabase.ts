@@ -89,5 +89,5 @@ export function getAuthErrorMessage(message: string): string {
   for (const [pattern, friendly] of ERROR_MESSAGES) {
     if (pattern.test(message)) return friendly;
   }
-  return "No se pudo iniciar sesión. Intentalo nuevamente.";
+  return "No se pudo iniciar sesión. Inténtalo de nuevo.";
 }

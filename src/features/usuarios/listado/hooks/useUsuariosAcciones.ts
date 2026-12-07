@@ -74,7 +74,7 @@ export function useUsuariosAcciones() {
         onClick: () =>
           setConfirmAction({
             title: "Activar usuario",
-            message: `¿Activar a ${row.nombres}? Requiere CLABE y comisión cargados.`,
+            message: `¿Activar a ${row.nombres}? Requiere tener su comisión cargada (Usuarios › Carga de comisiones). La cuenta SPEI se activa después, en su ficha › Conexiones.`,
             confirmLabel: "Activar",
             variant: "default",
             onConfirm: () => ejecutar(row.legajo, "activar"),

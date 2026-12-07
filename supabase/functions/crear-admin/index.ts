@@ -9,6 +9,7 @@
 // (`rol_asignable`), para que no haya escalada de privilegios.
 
 import { createClient } from "jsr:@supabase/supabase-js@2";
+import { errorAltaAdmin } from "../_shared/admin-alta.ts";
 import { esAdmin, exigirPermiso, handler, json, userClient } from "../_shared/http.ts";
 
 Deno.serve(
@@ -76,7 +77,7 @@ Deno.serve(
       p_rol_id: rolId,
     });
     if (errAsignable || asignable !== true) {
-      return json({ error: "No podés asignar un rol con más permisos que el tuyo" }, 403);
+      return json({ error: "No puedes asignar un rol con más permisos que el tuyo" }, 403);
     }
 
     // 2) Crear usuario en Auth.
@@ -88,7 +89,8 @@ Deno.serve(
     });
 
     if (error || !data.user) {
-      return json({ error: error?.message ?? "No se pudo crear el usuario" }, 400);
+      const r = errorAltaAdmin(error);
+      return json({ error: r.error }, r.status);
     }
 
     // 3) Insertar fila en admin_users con el mismo id y el rol_id resuelto.

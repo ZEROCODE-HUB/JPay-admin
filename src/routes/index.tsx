@@ -5,6 +5,8 @@ import { BrandLogo } from "@/components/brand-logo";
 import { useDemoMode } from "@/contexts/demo-mode";
 import { supabase, getAuthErrorMessage } from "@/lib/supabase";
 import { brand, pageTitle } from "@/brand/brand";
+import { getAdminUser } from "@/lib/api/admin-users";
+import { accesoBackoffice, TEXTOS_ACCESO } from "@/lib/acceso-backoffice";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -40,9 +42,23 @@ function AdminLogin() {
       return;
     }
     setLoading(true);
-    const { error } = await supabase.auth.signInWithPassword({ email, password });
+    const { data, error } = await supabase.auth.signInWithPassword({ email, password });
     if (error) {
       setError(getAuthErrorMessage(error.message));
+      setLoading(false);
+      return;
+    }
+    // El portal de empresas usa el mismo inicio de sesión: solo pasa quien es del equipo.
+    let motivo: string | null;
+    try {
+      const acceso = accesoBackoffice(await getAdminUser(data.user.id));
+      motivo = acceso.ok ? null : acceso.motivo;
+    } catch {
+      motivo = TEXTOS_ACCESO.errorVerificar;
+    }
+    if (motivo) {
+      await supabase.auth.signOut();
+      setError(motivo);
       setLoading(false);
       return;
     }

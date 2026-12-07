@@ -1,6 +1,7 @@
 import { usePermisos } from "@/lib/permissions";
 import { useAuth } from "@/lib/auth";
 import { Lock } from "lucide-react";
+import { ErrorCarga } from "@/shared/ui/estado-carga";
 
 function SinPermiso() {
   return (
@@ -24,7 +25,7 @@ export function PermissionGuard({
   children: React.ReactNode;
 }) {
   const { admin } = useAuth();
-  const { data, isLoading } = usePermisos();
+  const { data, isLoading, isError, error, refetch } = usePermisos();
 
   if (isLoading) {
     return (
@@ -34,6 +35,16 @@ export function PermissionGuard({
     );
   }
   if (!admin) return <SinPermiso />;
+  // Si no se pudieron leer los permisos no es «sin permiso»: se muestra el error y se reintenta.
+  if (!data && isError) {
+    return (
+      <ErrorCarga
+        titulo="No se pudieron verificar tus permisos"
+        error={error}
+        onRetry={() => void refetch()}
+      />
+    );
+  }
   const p = data?.get(recurso);
   if (!p?.puedeLeer) return <SinPermiso />;
   return <>{children}</>;

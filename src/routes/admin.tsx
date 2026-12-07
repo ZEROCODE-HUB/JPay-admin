@@ -1,5 +1,5 @@
 ﻿import { createFileRoute, Outlet, useNavigate } from "@tanstack/react-router";
-import { useEffect, useState, useMemo } from "react";
+import { useEffect, useMemo } from "react";
 import {
   LayoutDashboard,
   Users,
@@ -29,7 +29,10 @@ import { usePaisConModulos } from "@/shared/modulos-pais";
 import { filtrarPorModulo } from "@/shared/pais";
 import { RouteSkeleton } from "@/shared/ui/route-skeleton";
 import { AdminChatbot } from "@/components/admin-chatbot";
-import { supabase, isSupabaseConfigured } from "@/lib/supabase";
+import { isSupabaseConfigured } from "@/lib/supabase";
+import { useAuth } from "@/lib/auth";
+import { accesoBackoffice } from "@/lib/acceso-backoffice";
+import { SinAccesoPanel } from "@/components/sin-acceso-panel";
 import { brand } from "@/brand/brand";
 
 export const Route = createFileRoute("/admin")({
@@ -104,32 +107,30 @@ function AdminLayout() {
   const nav = useMemo(() => filtrarPorModulo(NAV, pais), [pais]);
   const { role, setRole } = useDemoMode();
   const navigate = useNavigate();
-  const [authChecked, setAuthChecked] = useState(!isSupabaseConfigured);
+  const { loading, session, admin, adminError, reintentarAdmin, signOut } = useAuth();
 
   useEffect(() => {
     if (role !== "admin" && role !== "operador") setRole("admin");
   }, [role, setRole]);
 
   useEffect(() => {
-    if (!supabase) return;
-    let active = true;
-    supabase.auth.getSession().then(({ data }) => {
-      if (!active) return;
-      if (data.session) setAuthChecked(true);
-      else navigate({ to: "/" });
-    });
-    const { data: sub } = supabase.auth.onAuthStateChange((_event, session) => {
-      if (!active) return;
-      if (session) setAuthChecked(true);
-      else navigate({ to: "/" });
-    });
-    return () => {
-      active = false;
-      sub.subscription.unsubscribe();
-    };
-  }, [navigate]);
+    if (isSupabaseConfigured && !loading && !session) navigate({ to: "/" });
+  }, [loading, session, navigate]);
 
-  if (!authChecked) return <RouteSkeleton />;
+  if (isSupabaseConfigured) {
+    if (loading || !session) return <RouteSkeleton />;
+    const acceso = accesoBackoffice(admin);
+    if (!acceso.ok) {
+      return (
+        <SinAccesoPanel
+          motivo={acceso.motivo}
+          error={adminError}
+          onReintentar={reintentarAdmin}
+          onSalir={() => void signOut().then(() => navigate({ to: "/" }))}
+        />
+      );
+    }
+  }
 
   return (
     <PortalShell nav={nav} title={`Backoffice ${brand.name}`}>
