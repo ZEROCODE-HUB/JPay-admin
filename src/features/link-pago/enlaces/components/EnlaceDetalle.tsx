@@ -3,6 +3,8 @@ import { toast } from "sonner";
 import { formatDate, formatDateTime, formatMoney } from "@/shared/format";
 import { Badge, Card } from "@/components/portal-shell";
 import type { EnlacePago } from "@/lib/api/enlaces-pago";
+import { useCobrosProveedor } from "@/shared/cobros-proveedor";
+import { CobrosProveedorTabla } from "@/shared/ui/cobros-proveedor-tabla";
 import { toneEnlace } from "../estados";
 import { montoNumero, vencimientoEnlace } from "../utils";
 
@@ -184,6 +186,8 @@ export function EnlaceDetalle({ enlace, onClose }: { enlace: EnlacePago; onClose
             </Card>
           )}
 
+          <CobrosDelEnlace enlaceId={enlace.id} />
+
           {/* Leyenda estados para quien consulta un link */}
           {!pago && (
             <p className="text-xs text-muted-foreground">
@@ -195,5 +199,29 @@ export function EnlaceDetalle({ enlace, onClose }: { enlace: EnlacePago; onClose
         </div>
       </div>
     </div>
+  );
+}
+
+/**
+ * Intentos de cobro del enlace en Ecart Pay (también los rechazados y los que no se pudieron
+ * iniciar, con su motivo) y sus acciones: reembolsar y volver a consultar el estado.
+ */
+function CobrosDelEnlace({ enlaceId }: { enlaceId: string }) {
+  const { data = [], isLoading, error } = useCobrosProveedor({ linkId: enlaceId, limite: 100 });
+  return (
+    <Card className="p-4">
+      <h4 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground mb-3">
+        Cobros en Ecart Pay
+      </h4>
+      {isLoading ? (
+        <p className="text-sm text-muted-foreground">Cargando…</p>
+      ) : error ? (
+        <p className="text-sm text-danger-600">{(error as Error).message}</p>
+      ) : data.length === 0 ? (
+        <p className="text-sm text-muted-foreground">Nadie intentó pagar este enlace todavía.</p>
+      ) : (
+        <CobrosProveedorTabla cobros={data} detalleTecnico />
+      )}
+    </Card>
   );
 }
