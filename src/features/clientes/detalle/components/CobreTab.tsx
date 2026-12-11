@@ -78,7 +78,6 @@ export function CobreTab({ legajo }: { legajo: string }) {
                   ) : (
                     <span className="text-muted-foreground">Todavía no se envió el alta.</span>
                   )}
-                  <Badge tone="neutral">{a.modo}</Badge>
                   <InfoTip>
                     Estado del alta del comercio como Subcliente en Cobre. Se actualiza con los
                     avisos (webhooks) de Cobre, con la revisión automática de pendientes cada pocos
@@ -86,6 +85,14 @@ export function CobreTab({ legajo }: { legajo: string }) {
                   </InfoTip>
                 </div>
                 {a.alta?.motivo && <p className="text-danger-600">{a.alta.motivo}</p>}
+                {a.alta?.motivo?.includes("G005") && (
+                  <p className="rounded-md border border-border p-3">
+                    Cobre todavía no tiene activada la función de Subclientes en la cuenta de{" "}
+                    {brand.name}, así que esta alta no se puede completar. Si el cliente ya tiene su
+                    propia cuenta en Cobre, conéctala arriba en «Cuenta Cobre propia del cliente»
+                    con «Conectar cuenta».
+                  </p>
+                )}
                 {a.alta?.revocado_at && (
                   <div className="rounded-md border border-danger-200 p-3">
                     <p className="text-danger-600">

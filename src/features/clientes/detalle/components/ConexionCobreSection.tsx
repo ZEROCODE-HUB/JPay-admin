@@ -91,7 +91,6 @@ export function ConexionCobreSection({ legajo }: { legajo: string }) {
               <Badge tone={c.conectada ? "success" : "neutral"}>
                 {c.conectada ? "Conectada" : "Sin conectar"}
               </Badge>
-              <Badge tone="neutral">{c.modo}</Badge>
               {c.conectada && (
                 <span className="text-xs text-muted-foreground">
                   user_id <span className="font-mono">{c.user_id}</span>
