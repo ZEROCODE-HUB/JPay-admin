@@ -85,6 +85,7 @@ function Page() {
 
         {actual && vista === "suscripciones" && (
           <SuscripcionesPanel
+            detalleTecnico
             key={`s-${actual.id}`}
             comercioId={actual.id}
             titulo={`Suscripciones de ${actual.nombre}`}
