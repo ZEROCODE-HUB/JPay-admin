@@ -193,7 +193,7 @@ export function camposIdentificacion(c: Cliente) {
     { label: "Fecha de registro", valor: formatDate(c.fechaAlta) },
     {
       label: "Tipo de cuenta",
-      valor: c.tipoPersona === "juridica" ? "Persona Jurídica" : "Persona Física",
+      valor: c.tipoPersona === "juridica" ? "Persona moral" : "Persona física",
     },
     { label: "Estado", valor: estadoLabel[c.estado] ?? c.estado },
     { label: "Cant. subcuentas", valor: "—" },

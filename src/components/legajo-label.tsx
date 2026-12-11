@@ -4,7 +4,7 @@ import { brand } from "@/brand/brand";
 
 export const LEGAJO_TOOLTIP =
   `Número de cliente: identificador interno del cliente (empresa o persona que contrató ${brand.name}). ` +
-  "No es el usuario (mail de login). Formato LPF-#### (Persona Física) o LPJ-#### (Persona Jurídica).";
+  "No es el usuario (mail de login). Formato LPF-#### (persona física) o LPJ-#### (persona moral).";
 
 /**
  * Renderiza el legajo de un cliente con un tooltip que aclara la diferencia
