@@ -55,7 +55,8 @@ export type ErroresConfiguracion = Partial<
     | "comisionFija"
     | "ivaComisionPct"
     | "comisionSuscripcionPct"
-    | "comisionDomiciliacionPct",
+    | "comisionDomiciliacionPct"
+    | "montoMinimoLink",
     string
   >
 >;
@@ -77,6 +78,8 @@ export function validarConfiguracion(c: ConfiguracionPagos): ErroresConfiguracio
   for (const k of ["comisionSuscripcionPct", "comisionDomiciliacionPct"] as const) {
     if (!Number.isFinite(c[k]) || c[k] < 0 || c[k] >= 100) e[k] = "Entre 0 y 99.99.";
   }
+  if (!Number.isFinite(c.montoMinimoLink) || c.montoMinimoLink < 0)
+    e.montoMinimoLink = "No puede ser negativo.";
   return e;
 }
 

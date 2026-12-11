@@ -12,6 +12,7 @@ const base: ConfiguracionPagos = {
   ivaComisionPct: 16,
   comisionSuscripcionPct: 0,
   comisionDomiciliacionPct: 0,
+  montoMinimoLink: 10,
   updatedAt: "",
 };
 
@@ -39,6 +40,12 @@ describe("validarConfiguracion", () => {
       ivaComisionPct: Number.NaN,
     });
     expect(Object.keys(e).sort()).toEqual(["comisionFija", "comisionPct", "ivaComisionPct"]);
+  });
+  it("el monto mínimo del link no puede ser negativo (0 = sin mínimo)", () => {
+    expect(validarConfiguracion({ ...base, montoMinimoLink: 0 })).toEqual({});
+    expect(validarConfiguracion({ ...base, montoMinimoLink: -1 })).toHaveProperty(
+      "montoMinimoLink",
+    );
   });
 });
 

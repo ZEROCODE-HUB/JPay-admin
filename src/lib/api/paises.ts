@@ -63,6 +63,8 @@ export type ConfiguracionPagos = {
   /** Comisión de JPay sobre cada cobro de una suscripción / domiciliación (Ecart Pay). */
   comisionSuscripcionPct: number;
   comisionDomiciliacionPct: number;
+  /** Monto mínimo (en pesos) de un link de pago y de cada pago parcial; 0 = sin mínimo. */
+  montoMinimoLink: number;
   updatedAt: string;
 };
 
@@ -137,6 +139,7 @@ function toConfiguracion(r: Tables<"configuracion_pagos">): ConfiguracionPagos {
     ivaComisionPct: Number(r.iva_comision_pct),
     comisionSuscripcionPct: Number(r.comision_suscripcion_pct ?? 0),
     comisionDomiciliacionPct: Number(r.comision_domiciliacion_pct ?? 0),
+    montoMinimoLink: Number(r.monto_minimo_link ?? 0),
     updatedAt: r.updated_at,
   };
 }
@@ -246,6 +249,7 @@ export async function updateConfiguracionPagos(
       iva_comision_pct: input.ivaComisionPct,
       comision_suscripcion_pct: input.comisionSuscripcionPct,
       comision_domiciliacion_pct: input.comisionDomiciliacionPct,
+      monto_minimo_link: input.montoMinimoLink,
     })
     .eq("pais", pais)
     .eq("proveedor", proveedor);

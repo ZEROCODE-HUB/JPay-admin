@@ -33,6 +33,7 @@ export function ConfiguracionPagosCard({ config }: { config: ConfiguracionPagos 
     ivaComisionPct: parseMonto(texto.ivaComisionPct),
     comisionSuscripcionPct: parseMonto(texto.comisionSuscripcionPct),
     comisionDomiciliacionPct: parseMonto(texto.comisionDomiciliacionPct),
+    montoMinimoLink: parseMonto(texto.montoMinimoLink),
   };
   const errores = validarConfiguracion(actual);
   const valido = Object.keys(errores).length === 0;
@@ -82,6 +83,7 @@ export function ConfiguracionPagosCard({ config }: { config: ConfiguracionPagos 
             ["ivaComisionPct", "IVA sobre la comisión (%)"],
             ["comisionSuscripcionPct", "Comisión en suscripciones (%)"],
             ["comisionDomiciliacionPct", "Comisión en domiciliación (%)"],
+            ["montoMinimoLink", "Monto mínimo por link de pago (MXN)"],
           ] as const
         ).map(([campo, etiqueta]) => (
           <div key={campo}>
@@ -116,6 +118,7 @@ const aTexto = (c: ConfiguracionPagos) => ({
   ivaComisionPct: String(c.ivaComisionPct),
   comisionSuscripcionPct: String(c.comisionSuscripcionPct),
   comisionDomiciliacionPct: String(c.comisionDomiciliacionPct),
+  montoMinimoLink: String(c.montoMinimoLink),
 });
 
 function Opciones({
