@@ -80,7 +80,16 @@ export function ConexionesComerciosCard() {
                   <td className="py-2.5 pr-4 font-mono text-xs break-all">
                     {c.cuentaExternaId ?? "—"}
                   </td>
-                  <td className="py-2.5 pr-4 tabular-nums">{c.scopes}</td>
+                  <td className="py-2.5 pr-4 tabular-nums">
+                    {c.scopes}
+                    {c.estado === "conectado" && c.sinPermisoRetiros && (
+                      <span className="block mt-1 text-xs text-warning max-w-xs">
+                        Sin «write_otp»: no puede vincular su CLABE para retiros. Hay que pedirle a
+                        Ecart Pay que habilite ese permiso para la app; el comercio ve «se está
+                        activando».
+                      </span>
+                    )}
+                  </td>
                   <td className="py-2.5 pr-4 text-xs whitespace-nowrap">
                     {c.estado === "revocado" && c.revocadoAt
                       ? `Baja ${formatDateTime(c.revocadoAt)}`

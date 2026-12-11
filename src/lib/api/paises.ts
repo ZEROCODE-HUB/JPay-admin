@@ -266,10 +266,16 @@ export type ConexionComercio = {
   entorno: string;
   cuentaExternaId: string | null;
   scopes: number;
+  /** Ecart Pay no otorgó «write_otp»: el comercio no puede dar de alta su cuenta de retiro. */
+  sinPermisoRetiros: boolean;
   conectadoAt: string | null;
   revocadoAt: string | null;
   ultimoError: string | null;
 };
+
+/** Ecart Pay pide «write_otp» para mandar el código del alta de la cuenta de retiro. */
+export const faltaPermisoRetiros = (proveedor: string, scopes: string[] | null) =>
+  proveedor === "ecartpay" && !(scopes ?? []).includes("write_otp");
 
 /** Conexiones de comercios con proveedores (OAuth), las más recientes primero. */
 export async function listConexionesComercios(): Promise<ConexionComercio[]> {
@@ -291,6 +297,7 @@ export async function listConexionesComercios(): Promise<ConexionComercio[]> {
     entorno: r.entorno,
     cuentaExternaId: r.cuenta_externa_id,
     scopes: r.scopes?.length ?? 0,
+    sinPermisoRetiros: faltaPermisoRetiros(r.proveedor, r.scopes),
     conectadoAt: r.conectado_at,
     revocadoAt: r.revocado_at,
     ultimoError: r.ultimo_error,
