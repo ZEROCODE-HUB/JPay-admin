@@ -17,7 +17,7 @@ const ESTADO: Record<string, string> = {
 
 function descargar(e: EnvioCobre) {
   const usd = e.moneda === "USD";
-  descargarComprobantePdf({
+  return descargarComprobantePdf({
     fecha: e.creadaAt,
     monto: e.monto,
     concepto: e.concepto ?? undefined,
@@ -35,8 +35,10 @@ function descargar(e: EnvioCobre) {
       clabe: e.destino?.numero ?? "",
       banco: e.destino?.banco ?? undefined,
     },
-  });
-  toast.success("Comprobante descargado");
+  }).then(
+    () => toast.success("Comprobante descargado"),
+    () => toast.error("No se pudo generar el comprobante"),
+  );
 }
 
 /**
