@@ -1,6 +1,5 @@
-import { useState } from "react";
 import { toast } from "sonner";
-import { Badge, BtnOutline, BtnPrimary, Input, Label } from "@/components/portal-shell";
+import { Badge, BtnOutline, BtnPrimary } from "@/components/portal-shell";
 import { useCobreCliente } from "@/hooks/useCobre";
 import { formatDateTime } from "@/shared/format";
 import { KybCobreForm } from "@/shared/ui/kyb-cobre";
@@ -33,14 +32,6 @@ export function CobreTab({ legajo }: { legajo: string }) {
   const c = useCobreCliente(legajo);
   const a = c.alta.data;
   const bloqueado = !!a?.alta && ["enviando", "processing", "approved"].includes(a.alta.estado);
-  const [inst, setInst] = useState({
-    userId: "",
-    secret: "",
-    claveWebhook: "",
-    baseUrl: "",
-    cuenta: "",
-  });
-  const instancia = c.instancia.data;
   const pais = usePaisConModulos();
 
   return (
@@ -192,147 +183,6 @@ export function CobreTab({ legajo }: { legajo: string }) {
             onError={(m) => toast.error(m)}
           />
         ) : null}
-      </SectionCard>
-
-      <SectionCard title="Cuenta Cobre propia: opciones avanzadas">
-        <p className="text-xs text-muted-foreground">
-          Lo normal es usar «Conectar cuenta» de arriba, que hace todo en un paso. Esto es para
-          casos especiales: una instancia de prueba con otra URL, cargar a mano la clave de sus
-          avisos, elegir un Cobre Balance concreto o volver a suscribir los avisos. {brand.name}
-          opera la cuenta con esas credenciales (quedan en Vault y no se vuelven a mostrar).
-        </p>
-        {instancia && (
-          <div className="mt-3 flex flex-wrap items-center gap-3 text-sm">
-            <Badge tone="success">Activa</Badge>
-            <span>
-              user_id <span className="font-mono">{instancia.userId}</span>
-              {instancia.baseUrl && <> · {instancia.baseUrl}</>} · avisos{" "}
-              {instancia.suscripcionId ?? "sin suscripción"}
-            </span>
-            <BtnOutline
-              disabled={c.suscribir.isPending}
-              onClick={() =>
-                c.suscribir.mutate(instancia.id, {
-                  onSuccess: (r) => toast.success(`Suscripción ${r.suscripcion}`),
-                  onError: avisar,
-                })
-              }
-            >
-              Suscribir avisos
-            </BtnOutline>
-            <BtnOutline
-              disabled={c.desactivarInstancia.isPending}
-              onClick={() =>
-                c.desactivarInstancia.mutate(instancia.id, {
-                  onSuccess: () =>
-                    toast.success("Instancia desactivada: el comercio vuelve a la matriz"),
-                  onError: avisar,
-                })
-              }
-            >
-              Desactivar
-            </BtnOutline>
-          </div>
-        )}
-        <div className="mt-3 grid gap-2 md:grid-cols-2">
-          <div>
-            <Label htmlFor="ci-user">user_id</Label>
-            <Input
-              id="ci-user"
-              className="mt-1"
-              value={inst.userId}
-              onChange={(e) => setInst({ ...inst, userId: e.target.value })}
-            />
-          </div>
-          <div>
-            <Label htmlFor="ci-secret">secret {instancia && "(vacío = no cambia)"}</Label>
-            <Input
-              id="ci-secret"
-              className="mt-1"
-              type="password"
-              autoComplete="off"
-              value={inst.secret}
-              onChange={(e) => setInst({ ...inst, secret: e.target.value })}
-            />
-          </div>
-          <div>
-            <Label htmlFor="ci-clave">event_signature_key de sus avisos</Label>
-            <Input
-              id="ci-clave"
-              className="mt-1"
-              type="password"
-              autoComplete="off"
-              value={inst.claveWebhook}
-              onChange={(e) => setInst({ ...inst, claveWebhook: e.target.value })}
-            />
-          </div>
-          <div>
-            <Label htmlFor="ci-url">URL de la API (solo instancia de prueba)</Label>
-            <Input
-              id="ci-url"
-              className="mt-1"
-              placeholder="https://…"
-              value={inst.baseUrl}
-              onChange={(e) => setInst({ ...inst, baseUrl: e.target.value })}
-            />
-          </div>
-        </div>
-        <div className="mt-2 flex flex-wrap justify-end gap-2">
-          <BtnPrimary
-            disabled={!inst.userId || c.guardarInstancia.isPending}
-            onClick={() =>
-              c.guardarInstancia.mutate(
-                {
-                  legajo,
-                  userId: inst.userId,
-                  secret: inst.secret,
-                  claveWebhook: inst.claveWebhook,
-                  baseUrl: inst.baseUrl,
-                },
-                {
-                  onSuccess: (r) => {
-                    toast.success(`Instancia guardada. Avisos en ${r.url_avisos}`);
-                    setInst({ ...inst, secret: "", claveWebhook: "" });
-                  },
-                  onError: avisar,
-                },
-              )
-            }
-          >
-            {c.guardarInstancia.isPending
-              ? "Guardando…"
-              : instancia
-                ? "Actualizar instancia"
-                : "Guardar instancia"}
-          </BtnPrimary>
-        </div>
-        {instancia && (
-          <div className="mt-3 flex flex-wrap items-end gap-2">
-            <div>
-              <Label htmlFor="ci-cuenta">Cobre Balance existente (acc_…, vacío = crear uno)</Label>
-              <Input
-                id="ci-cuenta"
-                className="mt-1"
-                value={inst.cuenta}
-                onChange={(e) => setInst({ ...inst, cuenta: e.target.value.trim() })}
-              />
-            </div>
-            <BtnOutline
-              disabled={c.vincularBalance.isPending}
-              onClick={() =>
-                c.vincularBalance.mutate(
-                  { id: instancia.id, cuenta: inst.cuenta },
-                  {
-                    onSuccess: () => toast.success("Balance vinculado al comercio"),
-                    onError: avisar,
-                  },
-                )
-              }
-            >
-              {c.vincularBalance.isPending ? "Vinculando…" : "Vincular Balance"}
-            </BtnOutline>
-          </div>
-        )}
       </SectionCard>
     </div>
   );
