@@ -103,7 +103,8 @@ export type DocumentosUrls = {
   cargando: boolean;
 };
 
-const CACHE_KEY = "docurls:v1";
+// Con el prefijo `cache:` se borra al cerrar sesión o cambiar de usuario (ver cache-sesion.ts).
+const CACHE_KEY = "cache:docurls:v1";
 const THUMB_TRANSFORM = { width: 520, resize: "cover", quality: 80 } as const;
 
 type CacheEntry = { url: string; thumb: string | null; exp: number };

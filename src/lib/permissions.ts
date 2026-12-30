@@ -2,41 +2,23 @@ import { useQuery } from "@tanstack/react-query";
 import { useAuth } from "@/lib/auth";
 import { getPermisosByRol, listRecursos } from "@/lib/api/roles-permisos";
 import type { Permiso } from "@/lib/api/types";
+import { escribirCacheSesion, leerCacheSesion } from "@/lib/cache-sesion";
 
 export type Accion = "leer" | "crear" | "modificar" | "borrar";
 
-// Cache de sesión para recursos y la matriz de permisos del rol activo.
-const REC_CACHE_KEY = "cache:recursos";
+// Caché de sesión de los recursos (atada al usuario) y de la matriz de permisos del rol activo.
+const REC_CACHE_KEY = "recursos";
 const PERM_TTL = 1000 * 60 * 60; // 1h
 
 type PermMap = Map<string, Permiso>;
+type RecursoSlim = { id: string; codigo: string };
 
-function readCache<T>(key: string): T | null {
-  try {
-    const raw = sessionStorage.getItem(key);
-    if (!raw) return null;
-    const parsed = JSON.parse(raw) as { t: number; v: T };
-    if (Date.now() - parsed.t > PERM_TTL) return null;
-    return parsed.v;
-  } catch {
-    return null;
-  }
-}
-
-function writeCache(key: string, v: unknown) {
-  try {
-    sessionStorage.setItem(key, JSON.stringify({ t: Date.now(), v }));
-  } catch {
-    /* sessionStorage no disponible */
-  }
-}
-
-async function getRecursosCached(): Promise<{ id: string; codigo: string }[]> {
-  const cached = readCache<{ id: string; codigo: string }[]>(REC_CACHE_KEY);
+async function getRecursosCached(usuarioId: string): Promise<RecursoSlim[]> {
+  const cached = leerCacheSesion<RecursoSlim>(REC_CACHE_KEY, usuarioId, PERM_TTL);
   if (cached) return cached;
   const recs = await listRecursos();
   const slim = recs.map((r) => ({ id: r.id, codigo: r.codigo }));
-  writeCache(REC_CACHE_KEY, slim);
+  escribirCacheSesion(REC_CACHE_KEY, usuarioId, slim);
   return slim;
 }
 
@@ -47,12 +29,14 @@ async function getRecursosCached(): Promise<{ id: string; codigo: string }[]> {
  */
 export function usePermisos() {
   const { admin } = useAuth();
+  const usuarioId = admin?.id;
   const rolId = admin?.rolId;
   return useQuery<PermMap>({
-    queryKey: ["permisos-guard", rolId],
-    enabled: !!rolId,
+    // Usuario y rol en la clave: la matriz de otra sesión nunca se reutiliza.
+    queryKey: ["permisos-guard", usuarioId, rolId],
+    enabled: !!usuarioId && !!rolId,
     queryFn: async () => {
-      const recursos = await getRecursosCached();
+      const recursos = await getRecursosCached(usuarioId as string);
       const recById = new Map(recursos.map((r) => [r.id, r.codigo]));
       const perms = await getPermisosByRol(rolId as string);
       const map: PermMap = new Map();

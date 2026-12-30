@@ -1,40 +1,24 @@
 import { useQuery } from "@tanstack/react-query";
 import { listEstadosMovimiento, listEstadosPorTipo } from "@/lib/api/roles-permisos";
 import type { EstadoMovimiento } from "@/lib/api/types";
+import { useAuth } from "@/lib/auth";
+import { escribirCacheSesion, leerCacheSesion } from "@/lib/cache-sesion";
 
-// Cache de sesión para catálogos estáticos, evita un round-trip en cada montaje.
-const CACHE_KEY = "cache:estados_movimiento";
+// Caché de sesión para catálogos estáticos (atada al usuario), evita un round-trip en cada montaje.
+const CACHE_KEY = "estados_movimiento";
 const CACHE_TTL = 1000 * 60 * 60; // 1h
-
-function readCache(): EstadoMovimiento[] | null {
-  try {
-    const raw = sessionStorage.getItem(CACHE_KEY);
-    if (!raw) return null;
-    const parsed = JSON.parse(raw) as { t: number; v: EstadoMovimiento[] };
-    if (Date.now() - parsed.t > CACHE_TTL) return null;
-    return parsed.v;
-  } catch {
-    return null;
-  }
-}
-
-function writeCache(v: EstadoMovimiento[]) {
-  try {
-    sessionStorage.setItem(CACHE_KEY, JSON.stringify({ t: Date.now(), v }));
-  } catch {
-    /* sessionStorage no disponible */
-  }
-}
 
 /** Catálogo de estados de movimiento (cacheado en la sesión). */
 export function useEstadosMovimiento() {
+  const { user } = useAuth();
+  const usuarioId = user?.id ?? "";
   return useQuery({
-    queryKey: ["estados-movimiento"],
+    queryKey: ["estados-movimiento", usuarioId],
     queryFn: async () => {
-      const cached = readCache();
+      const cached = leerCacheSesion<EstadoMovimiento>(CACHE_KEY, usuarioId, CACHE_TTL);
       if (cached) return cached;
       const v = await listEstadosMovimiento();
-      writeCache(v);
+      escribirCacheSesion(CACHE_KEY, usuarioId, v);
       return v;
     },
     staleTime: CACHE_TTL,
