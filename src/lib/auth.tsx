@@ -7,10 +7,12 @@ import {
   useState,
   type ReactNode,
 } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import type { Session, User } from "@supabase/supabase-js";
 import { supabase, isSupabaseConfigured } from "@/lib/supabase";
 import { getAdminUser } from "@/lib/api/admin-users";
 import type { AdminUser } from "@/lib/api/types";
+import { borrarCachesSesion } from "@/lib/cache-sesion";
 
 type AuthContextValue = {
   loading: boolean;
@@ -33,30 +35,50 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [adminError, setAdminError] = useState(false);
   const [loading, setLoading] = useState(isSupabaseConfigured);
   const activo = useRef(true);
+  const queryClient = useQueryClient();
+  // `undefined` hasta la primera lectura de la sesión; luego el id del usuario (o null).
+  const usuarioActual = useRef<string | null | undefined>(undefined);
 
-  const load = useCallback(async (s: Session | null) => {
-    setSession(s);
-    if (!s?.user) {
-      setAdmin(null);
-      setAdminError(false);
-      setLoading(false);
-      return;
-    }
-    const userId = s.user.id;
-    try {
-      const a = await getAdminUser(userId);
-      if (!activo.current) return;
-      setAdmin(a);
-      setAdminError(false);
-    } catch {
-      if (!activo.current) return;
-      // Un fallo pasajero (p. ej. al renovar el token) no le quita el acceso a quien ya lo tenía.
-      setAdmin((prev) => (prev?.id === userId ? prev : null));
-      setAdminError(true);
-    } finally {
-      if (activo.current) setLoading(false);
-    }
-  }, []);
+  // Lo que dejó otra cuenta (permisos, catálogos, listados) no se le muestra a la siguiente.
+  const olvidarSesionAnterior = useCallback(() => {
+    borrarCachesSesion();
+    queryClient.removeQueries();
+  }, [queryClient]);
+
+  const load = useCallback(
+    async (s: Session | null) => {
+      const nuevoUsuario = s?.user?.id ?? null;
+      const previo = usuarioActual.current;
+      usuarioActual.current = nuevoUsuario;
+      if (previo !== undefined && previo !== nuevoUsuario) {
+        olvidarSesionAnterior();
+        setAdmin(null);
+        if (nuevoUsuario) setLoading(true);
+      }
+      setSession(s);
+      if (!s?.user) {
+        setAdmin(null);
+        setAdminError(false);
+        setLoading(false);
+        return;
+      }
+      const userId = s.user.id;
+      try {
+        const a = await getAdminUser(userId);
+        if (!activo.current) return;
+        setAdmin(a);
+        setAdminError(false);
+      } catch {
+        if (!activo.current) return;
+        // Un fallo pasajero (p. ej. al renovar el token) no le quita el acceso a quien ya lo tenía.
+        setAdmin((prev) => (prev?.id === userId ? prev : null));
+        setAdminError(true);
+      } finally {
+        if (activo.current) setLoading(false);
+      }
+    },
+    [olvidarSesionAnterior],
+  );
 
   useEffect(() => {
     if (!supabase) {
@@ -83,6 +105,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const signOut = async () => {
     if (supabase) await supabase.auth.signOut();
+    usuarioActual.current = null;
+    olvidarSesionAnterior();
     setSession(null);
     setAdmin(null);
     setAdminError(false);
